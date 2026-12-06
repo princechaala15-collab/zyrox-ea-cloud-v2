@@ -5,331 +5,230 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZYROX EA CLOUD V2</title>
 <style>
-:root {
-  --bg:#080d18;
-  --panel:#111b2c;
-  --panel2:#17243a;
-  --blue:#3185ff;
-  --green:#20c997;
-  --red:#ff5364;
-  --text:#edf3ff;
-  --muted:#91a2bd;
-}
-* { box-sizing:border-box; }
-body {
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,sans-serif;
-}
-header {
-  padding:20px;
-  background:#0e1727;
-  border-bottom:1px solid #26344c;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-}
-.logo {
-  font-size:22px;
-  font-weight:900;
-  color:var(--blue);
-}
-.logo span { color:white; }
-header small { color:var(--muted); }
-.layout { display:flex; min-height:calc(100vh - 75px); }
-nav {
-  width:210px;
-  background:#0e1727;
-  padding:20px 12px;
-}
-nav button {
-  width:100%;
-  display:block;
-  margin:6px 0;
-  padding:13px;
-  text-align:left;
-  border:0;
-  border-radius:9px;
-  background:transparent;
-  color:var(--muted);
-  font-size:14px;
-  cursor:pointer;
-}
-nav button.active, nav button:hover {
-  background:#1b3152;
-  color:white;
-}
-main { flex:1; padding:24px; min-width:0; }
-h1 { margin:0 0 7px; font-size:25px; }
-.subtitle { color:var(--muted); margin-bottom:22px; }
-.grid {
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:14px;
-}
-.card {
-  background:var(--panel);
-  border:1px solid #26344c;
-  padding:18px;
-  border-radius:13px;
-  margin-bottom:15px;
-}
-.card small { color:var(--muted); }
-.value { font-size:22px; font-weight:bold; margin-top:12px; }
-.green { color:var(--green); }
-.red { color:var(--red); }
-.blue { color:var(--blue); }
-.section { margin-top:22px; }
-.actions { display:flex; gap:12px; flex-wrap:wrap; }
-.action {
-  padding:14px 25px;
-  border:0;
-  border-radius:9px;
-  color:white;
-  font-weight:bold;
-  cursor:pointer;
-}
-.start { background:#168b64; }
-.stop { background:#c6384c; }
-button:disabled { opacity:.55; cursor:not-allowed; }
-.market {
-  display:flex;
-  justify-content:space-between;
-  padding:14px 0;
-  border-bottom:1px solid #26344c;
-}
-.market:last-child { border:0; }
-.notice {
-  padding:14px;
-  border-radius:9px;
-  background:#30291a;
-  color:#ffd98a;
-  font-size:13px;
-  line-height:1.6;
-}
-input,select {
-  width:100%;
-  padding:12px;
-  border-radius:8px;
-  border:1px solid #34435c;
-  background:#0b1423;
-  color:white;
-  margin:8px 0 15px;
-}
-label { color:var(--muted); font-size:13px; }
-.page { display:none; }
-.page.active { display:block; }
-footer {
-  color:var(--muted);
-  font-size:12px;
-  margin-top:25px;
-  text-align:center;
-}
-@media(max-width:800px) {
-  .layout { display:block; }
-  nav {
-    width:100%;
-    display:flex;
-    overflow-x:auto;
-    padding:8px;
-  }
-  nav button {
-    min-width:max-content;
-    width:auto;
-    margin:3px;
-    padding:11px;
-  }
-  main { padding:15px; }
-  .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
-}
-@media(max-width:420px) {
-  .grid { grid-template-columns:1fr 1fr; }
-  .value { font-size:18px; }
-}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif}
+header{padding:20px;background:#121a30;border-bottom:1px solid #263451}
+h1{margin:0;color:#55d6be;font-size:23px}
+header p{color:#9eacc8;margin:6px 0 0}
+main{max-width:850px;margin:auto;padding:18px}
+.card{background:#151f36;border:1px solid #293957;border-radius:13px;padding:17px;margin-bottom:16px}
+h2{font-size:18px;margin-top:0}
+input,select{width:100%;padding:13px;margin:8px 0 14px;background:#0c1529;color:white;border:1px solid #354563;border-radius:8px}
+button{padding:12px 16px;border:0;border-radius:8px;font-weight:bold;cursor:pointer;margin:4px}
+.primary{background:#42d7b5;color:#061b19}
+.stop{background:#e45d69;color:white}
+.secondary{background:#263957;color:white}
+.small{color:#aab8d2;font-size:13px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:#0d172c;padding:14px;border-radius:9px}
+.stat strong{display:block;margin-top:7px;font-size:18px}
+.hidden{display:none}
+.status{color:#ffcc70}
 </style>
 </head>
 <body>
-
 <header>
-  <div>
-    <div class="logo">ZYROX <span>EA CLOUD</span></div>
-    <small>V2.0 · AUTOMATED TRADING PLATFORM</small>
-  </div>
-  <small>ADMIN DASHBOARD</small>
+<h1>ZYROX EA CLOUD V2</h1>
+<p>Your personal automated trading dashboard</p>
 </header>
 
-<div class="layout">
-<nav>
-  <button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
-  <button onclick="showPage('markets',this)">Markets</button>
-  <button onclick="showPage('control',this)">EA Control</button>
-  <button onclick="showPage('brokers',this)">Connect Broker</button>
-  <button onclick="showPage('upload',this)">Upload EA</button>
-  <button onclick="showPage('settings',this)">Settings</button>
-</nav>
-
 <main>
-
-<section id="dashboard" class="page active">
-  <h1>Trading Dashboard</h1>
-  <div class="subtitle">Welcome to your ZYROX control centre.</div>
-
-  <div class="grid">
-    <div class="card">
-      <small>MT5 CONNECTION</small>
-      <div class="value red" id="connection">Offline</div>
-    </div>
-    <div class="card">
-      <small>EA STATUS</small>
-      <div class="value red" id="eaStatus">Stopped</div>
-    </div>
-    <div class="card">
-      <small>OPEN POSITIONS</small>
-      <div class="value">Unavailable</div>
-    </div>
-    <div class="card">
-      <small>LIVE PROFIT / LOSS</small>
-      <div class="value">Unavailable</div>
-    </div>
-  </div>
-
-  <div class="card section">
-    <h3>EA Quick Control</h3>
-    <p class="subtitle">Control requests are queued until an MT5 runtime connects.</p>
-    <div class="actions">
-      <button class="action start" onclick="sendCommand('start')">START EA</button>
-      <button class="action stop" onclick="sendCommand('stop')">STOP EA</button>
-    </div>
-    <p id="message" class="subtitle">MT5 runtime not connected.</p>
-  </div>
-
-  <div class="notice">
-    IMPORTANT: The website is not yet connected to a live MT5 terminal.
-    Pressing START only queues a command. It does not place trades.
-    Connect and test a dedicated MT5 runtime before enabling automated trading.
-  </div>
+<section class="card" id="login">
+<h2>Admin Login</h2>
+<p class="small">Enter your private Cloud Admin Key.</p>
+<input id="adminKey" type="password" placeholder="Enter your admin key">
+<button class="primary" onclick="login()">LOGIN</button>
+<p id="loginMessage" class="small"></p>
 </section>
 
-<section id="markets" class="page">
-  <h1>Supported Markets</h1>
-  <div class="subtitle">Markets configured for the ZYROX EA.</div>
-  <div class="card">
-    <div class="market"><b>BTCUSD</b><span class="blue">Configured</span></div>
-    <div class="market"><b>XAUUSD</b><span class="blue">Configured</span></div>
-    <div class="market"><b>EURUSD</b><span class="blue">Configured</span></div>
-  </div>
-  <div class="notice">Live prices and market status will appear after MT5 is connected.</div>
-</section>
-
-<section id="control" class="page">
-  <h1>EA Control Centre</h1>
-  <div class="subtitle">Manage your Expert Advisor.</div>
-  <div class="card">
-    <h3>ZYROX Multi-Market EA</h3>
-    <p>Status: <b id="controlStatus">Stopped</b></p>
-    <div class="actions">
-      <button class="action start" onclick="sendCommand('start')">START</button>
-      <button class="action stop" onclick="sendCommand('stop')">STOP</button>
-    </div>
-    <p id="controlMessage" class="subtitle">Waiting for MT5 connection.</p>
-  </div>
-</section>
-
-<section id="brokers" class="page">
-  <h1>Broker Connection</h1>
-  <div class="subtitle">Supported broker choices.</div>
-  <div class="card">
-    <label>Select broker</label>
-    <select id="broker">
-      <option>Exness</option>
-      <option>FBS</option>
-      <option>HFM</option>
-      <option>JustMarkets</option>
-      <option>Funded Trader</option>
-      <option>Other MT5 Broker</option>
-    </select>
-    <p class="notice">Broker selection is currently a setup preference only. No broker credentials are collected or transmitted here.</p>
-  </div>
-</section>
-
-<section id="upload" class="page">
-  <h1>Upload EA</h1>
-  <div class="subtitle">Select an EA source file.</div>
-  <div class="card">
-    <label>Choose MQL5 source file</label>
-    <input type="file" accept=".mq5,.ex5">
-    <div class="notice">This demo page does not upload or compile files yet. Secure file handling will be added to the backend.</div>
-  </div>
-</section>
-
-<section id="settings" class="page">
-  <h1>Platform Settings</h1>
-  <div class="card">
-    <h3>ZYROX EA CLOUD V2</h3>
-    <p>Markets: BTCUSD, XAUUSD, EURUSD</p>
-    <p>Platform: MetaTrader 5</p>
-    <p>Runtime: Not connected</p>
-    <p>Security: Admin key required for backend commands.</p>
-  </div>
-</section>
-
-<footer>ZYROX EA CLOUD V2 · Personal Trading Control Platform</footer>
-</main>
+<div id="dashboard" class="hidden">
+<section class="card">
+<h2>Dashboard Overview</h2>
+<div class="grid">
+<div class="stat">MT5 Connection<strong id="mt5">Not connected</strong></div>
+<div class="stat">EA Status<strong id="ea">Stopped</strong></div>
+<div class="stat">Trading<strong id="trading">Inactive</strong></div>
 </div>
+<p id="statusMessage" class="small">Waiting for MT5 runtime.</p>
+<button class="secondary" onclick="refreshStatus()">REFRESH STATUS</button>
+</section>
+
+<section class="card">
+<h2>EA Control</h2>
+<p class="small">Commands are queued until the secure MT5 runtime is connected.</p>
+<button class="primary" onclick="control('start')">START EA</button>
+<button class="stop" onclick="control('stop')">STOP EA</button>
+<p id="controlMessage" class="small"></p>
+</section>
+
+<section class="card">
+<h2>Connect Broker</h2>
+<label>Choose your broker</label>
+<select id="broker">
+<option>Exness</option>
+<option>FBS</option>
+<option>HFM</option>
+<option>JustMarkets</option>
+<option>Funded Trader</option>
+<option>Other MT5 Broker</option>
+</select>
+<label>MT5 Account Number</label>
+<input placeholder="Account number" disabled>
+<label>MT5 Server</label>
+<input placeholder="Broker server name" disabled>
+<label>MT5 Password</label>
+<input type="password" placeholder="Not enabled yet" disabled>
+<button class="secondary" disabled>CONNECT BROKER</button>
+<p class="small">Broker connection will be enabled after we build the secure MT5 bridge on your Windows computer or VPS. Do not enter or share your broker password here yet.</p>
+</section>
+
+<section class="card">
+<h2>Markets</h2>
+<div class="grid">
+<div class="stat">BTCUSD<strong>Bitcoin</strong></div>
+<div class="stat">XAUUSD<strong>Gold</strong></div>
+<div class="stat">EURUSD<strong>Euro / US Dollar</strong></div>
+</div>
+</section>
+
+<section class="card">
+<h2>Expert Advisor Management</h2>
+<p class="small">EA upload and installation will be connected to the MT5 runtime in a later step.</p>
+<input type="file" accept=".mq5,.ex5" disabled>
+<button class="secondary" disabled>UPLOAD EA</button>
+</section>
+
+<section class="card">
+<h2>Account</h2>
+<button class="stop" onclick="logout()">LOG OUT</button>
+</section>
+</div>
+</main>
 
 <script>
-function showPage(id,button) {
-  document.querySelectorAll('.page').forEach(
-    page => page.classList.remove('active')
-  );
-  document.getElementById(id).classList.add('active');
+const API = "";
+let token = sessionStorage.getItem("zyrox_token");
 
-  document.querySelectorAll('nav button').forEach(
-    item => item.classList.remove('active')
-  );
-  button.classList.add('active');
-}
+async function login(){
+  const key = document.getElementById("adminKey").value;
+  const message = document.getElementById("loginMessage");
 
-async function sendCommand(action) {
-  const message = document.getElementById('message');
-  const controlMessage = document.getElementById('controlMessage');
-
-  message.textContent = 'Sending command...';
-  controlMessage.textContent = 'Sending command...';
-
-  const token = sessionStorage.getItem('zyrox_token');
-
-  if (!token) {
-    message.textContent = 'Admin login and MT5 connection are required.';
-    controlMessage.textContent = message.textContent;
+  if(!key){
+    message.textContent = "Please enter your admin key.";
     return;
   }
 
-  try {
-    const response = await fetch('/api/control', {
-      method:'POST',
+  message.textContent = "Checking login...";
+
+  try{
+    const response = await fetch(API + "/api/login", {
+      method:"POST",
       headers:{
-        'Content-Type':'application/json',
-        'Authorization':'Bearer ' + token
+        "Content-Type":"application/json",
+        "X-Admin-Key":key
       },
+      body:JSON.stringify({})
+    });
+
+    const data = await response.json();
+
+    if(!response.ok){
+      throw new Error(data.detail || "Login failed.");
+    }
+
+    token = data.token || data.access_token;
+
+    if(!token){
+      throw new Error("The server did not return a login token.");
+    }
+
+    sessionStorage.setItem("zyrox_token",token);
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+    document.getElementById("adminKey").value = "";
+    refreshStatus();
+
+  }catch(error){
+    message.textContent = error.message;
+  }
+}
+
+async function authorizedFetch(path,options={}){
+  options.headers = {
+    ...(options.headers || {}),
+    "Authorization":"Bearer " + token
+  };
+
+  const response = await fetch(API + path,options);
+
+  if(response.status === 401){
+    logout();
+    throw new Error("Your session expired. Please log in again.");
+  }
+
+  return response;
+}
+
+async function refreshStatus(){
+  try{
+    const response = await authorizedFetch("/api/status");
+    const data = await response.json();
+
+    document.getElementById("mt5").textContent =
+      data.mt5_connected ? "Connected" : "Not connected";
+
+    document.getElementById("ea").textContent =
+      data.ea_running ? "Running" : "Stopped";
+
+    document.getElementById("trading").textContent =
+      data.trading_active ? "Active" : "Inactive";
+
+    document.getElementById("statusMessage").textContent =
+      data.message || "Status updated. MT5 runtime must be connected for live execution.";
+
+  }catch(error){
+    document.getElementById("statusMessage").textContent = error.message;
+  }
+}
+
+async function control(action){
+  const message = document.getElementById("controlMessage");
+  message.textContent = "Sending " + action + " command...";
+
+  try{
+    const response = await authorizedFetch("/api/control",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
       body:JSON.stringify({action:action})
     });
 
     const data = await response.json();
 
-    if (!response.ok) throw new Error(data.detail || 'Request failed');
+    if(!response.ok){
+      throw new Error(data.detail || "Command could not be queued.");
+    }
 
-    message.textContent = 'Command ' + data.action.toUpperCase() +
-      ' queued. MT5 execution is not connected.';
-    controlMessage.textContent = message.textContent;
-  } catch(error) {
+    message.textContent = data.message || action.toUpperCase() + " command queued. This does not mean MT5 has executed it.";
+    refreshStatus();
+
+  }catch(error){
     message.textContent = error.message;
-    controlMessage.textContent = error.message;
   }
 }
-</script>
 
+function logout(){
+  sessionStorage.removeItem("zyrox_token");
+  token = null;
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("login").classList.remove("hidden");
+  document.getElementById("loginMessage").textContent = "You have logged out.";
+}
+
+if(token){
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  refreshStatus();
+}
+</script>
 </body>
 </html>
