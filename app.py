@@ -1,25 +1,31 @@
 import os
 import sqlite3
 import secrets
-from datetime import datetime, timezone
+from pathlib import Path
+from datetime import datetime, timezone, timedelta
 
 from fastapi import FastAPI, Header, HTTPException, Depends
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 APP_NAME = "ZYROX EA CLOUD V2"
-DB_PATH = os.getenv("DATABASE_PATH", "zyrox.db")
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = os.getenv("DATABASE_PATH", str(BASE_DIR / "zyrox.db"))
 ADMIN_KEY = os.getenv("CLOUD_ADMIN_KEY", "")
 
-app = FastAPI(title=APP_NAME, version="2.0.0")
+app = FastAPI(title=APP_NAME, version="2.1.0")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type", "X-Admin-Key"],
 )
+
+# Temporary login sessions
+sessions = {}
 
 
 def get_db():
@@ -44,16 +50,15 @@ initialize_database()
 
 
 def require_admin(authorization: str = Header(default="")):
-    if not ADMIN_KEY:
-        raise HTTPException(
-            status_code=503,
-            detail="Admin key is not configured."
-        )
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Please log in.")
 
-    expected = f"Bearer {ADMIN_KEY}"
+    token = authorization.replace("Bearer ", "", 1)
+    expiry = sessions.get(token)
 
-    if not secrets.compare_digest(authorization, expected):
-        raise HTTPException(status_code=401, detail="Unauthorized")
+    if not expiry or datetime.now(timezone.utc) >= expiry:
+        sessions.pop(token, None)
+        raise HTTPException(status_code=401, detail="Session expired. Log in again.")
 
     return True
 
@@ -64,10 +69,12 @@ class ControlRequest(BaseModel):
 
 @app.get("/")
 def home():
-    return {
-        "name": APP_NAME,
-        "message": "ZYROX EA CLOUD V2 backend is online"
-    }
+    page = BASE_DIR / "index.html"
+
+    if not page.exists():
+        raise HTTPException(status_code=404, detail="Dashboard file not found.")
+
+    return FileResponse(page)
 
 
 @app.get("/health")
@@ -84,17 +91,30 @@ def login(x_admin_key: str = Header(default="")):
     if not ADMIN_KEY:
         raise HTTPException(
             status_code=503,
-            detail="Admin key is not configured."
+            detail="Admin password is not configured."
         )
 
     if not secrets.compare_digest(x_admin_key, ADMIN_KEY):
-        raise HTTPException(status_code=401, detail="Incorrect admin key")
+        raise HTTPException(status_code=401, detail="Incorrect admin password.")
+
+    token = secrets.token_urlsafe(32)
+    sessions[token] = datetime.now(timezone.utc) + timedelta(hours=8)
 
     return {
         "success": True,
-        "access_token": ADMIN_KEY,
-        "message": "Login successful"
+        "access_token": token,
+        "expires_in": 28800
     }
+
+
+@app.post("/api/logout")
+def logout(
+    authorization: str = Header(default=""),
+    admin=Depends(require_admin)
+):
+    token = authorization.replace("Bearer ", "", 1)
+    sessions.pop(token, None)
+    return {"success": True, "message": "Logged out."}
 
 
 @app.get("/api/status")
@@ -104,7 +124,7 @@ def get_status(admin=Depends(require_admin)):
         "mt5_connected": False,
         "trading_status": "stopped",
         "markets": ["BTCUSD", "XAUUSD", "EURUSD"],
-        "message": "Connect an MT5 runtime to enable trading."
+        "message": "MT5 runtime is not connected."
     }
 
 
@@ -131,17 +151,13 @@ def control(
             """,
             (action, created)
         )
-        command_id = cursor.lastrowid
 
     return {
         "success": True,
-        "command_id": command_id,
+        "command_id": cursor.lastrowid,
         "action": action,
         "status": "queued",
-        "message": (
-            "Command queued. It will not execute until an MT5 "
-            "runtime is connected."
-        )
+        "message": "Command queued. MT5 is not connected yet."
     }
 
 
@@ -209,4 +225,4 @@ def acknowledge(command_id: int, admin=Depends(require_admin)):
 def markets(admin=Depends(require_admin)):
     return {
         "markets": ["BTCUSD", "XAUUSD", "EURUSD"]
-    }
+        }
