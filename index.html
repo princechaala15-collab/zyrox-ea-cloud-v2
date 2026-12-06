@@ -7,10 +7,10 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif}
-header{padding:20px;background:#121a30;border-bottom:1px solid #263451}
-h1{margin:0;color:#55d6be;font-size:23px}
-header p{color:#9eacc8;margin:6px 0 0}
-main{max-width:850px;margin:auto;padding:18px}
+header{padding:20px;background:#121a30;border-bottom:1px solid #293957}
+h1{margin:0;color:#55d6be;font-size:24px}
+header p,.muted{color:#aab8d2;font-size:13px;line-height:1.5}
+main{max-width:850px;margin:auto;padding:16px}
 .card{background:#151f36;border:1px solid #293957;border-radius:13px;padding:17px;margin-bottom:16px}
 h2{font-size:18px;margin-top:0}
 input,select{width:100%;padding:13px;margin:8px 0 14px;background:#0c1529;color:white;border:1px solid #354563;border-radius:8px}
@@ -18,68 +18,81 @@ button{padding:12px 16px;border:0;border-radius:8px;font-weight:bold;cursor:poin
 .primary{background:#42d7b5;color:#061b19}
 .stop{background:#e45d69;color:white}
 .secondary{background:#263957;color:white}
-.small{color:#aab8d2;font-size:13px;line-height:1.5}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .stat{background:#0d172c;padding:14px;border-radius:9px}
-.stat strong{display:block;margin-top:7px;font-size:18px}
+.stat strong{display:block;margin-top:8px;font-size:17px}
 .hidden{display:none}
 .status{color:#ffcc70}
+button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
+
 <header>
 <h1>ZYROX EA CLOUD V2</h1>
 <p>Your personal automated trading dashboard</p>
 </header>
 
 <main>
+
 <section class="card" id="login">
 <h2>Admin Login</h2>
-<p class="small">Enter your private Cloud Admin Key.</p>
+<p class="muted">Enter your private Cloud Admin Key to access your dashboard.</p>
 <input id="adminKey" type="password" placeholder="Enter your admin key">
 <button class="primary" onclick="login()">LOGIN</button>
-<p id="loginMessage" class="small"></p>
+<p id="loginMessage" class="muted"></p>
 </section>
 
 <div id="dashboard" class="hidden">
+
 <section class="card">
 <h2>Dashboard Overview</h2>
 <div class="grid">
 <div class="stat">MT5 Connection<strong id="mt5">Not connected</strong></div>
 <div class="stat">EA Status<strong id="ea">Stopped</strong></div>
-<div class="stat">Trading<strong id="trading">Inactive</strong></div>
+<div class="stat">Trading Status<strong id="trading">Inactive</strong></div>
 </div>
-<p id="statusMessage" class="small">Waiting for MT5 runtime.</p>
+<p id="statusMessage" class="muted">Waiting for MT5 runtime connection.</p>
 <button class="secondary" onclick="refreshStatus()">REFRESH STATUS</button>
 </section>
 
 <section class="card">
 <h2>EA Control</h2>
-<p class="small">Commands are queued until the secure MT5 runtime is connected.</p>
-<button class="primary" onclick="control('start')">START EA</button>
-<button class="stop" onclick="control('stop')">STOP EA</button>
-<p id="controlMessage" class="small"></p>
+<p class="muted">Start and stop commands are sent to the ZYROX server. Actual trading requires the MT5 bridge to be connected.</p>
+<button class="primary" onclick="controlEA('start')">START EA</button>
+<button class="stop" onclick="controlEA('stop')">STOP EA</button>
+<p id="controlMessage" class="muted"></p>
 </section>
 
 <section class="card">
 <h2>Connect Broker</h2>
-<label>Choose your broker</label>
+<p class="muted">Choose the platform you want to connect to ZYROX.</p>
+
+<label for="broker">Select Broker / Funded Platform</label>
 <select id="broker">
-<option>Exness</option>
-<option>FBS</option>
-<option>HFM</option>
-<option>JustMarkets</option>
-<option>Funded Trader</option>
-<option>Other MT5 Broker</option>
+<option value="Exness">Exness</option>
+<option value="FBS">FBS</option>
+<option value="HFM">HFM</option>
+<option value="JustMarkets">JustMarkets</option>
+<option value="Deriv">Deriv</option>
+<option value="Goat Funded Trader">Goat Funded Trader</option>
 </select>
+
+<p class="muted">Selected platform: <strong id="selectedBroker">Exness</strong></p>
+
 <label>MT5 Account Number</label>
-<input placeholder="Account number" disabled>
+<input type="text" placeholder="Will be enabled after secure bridge setup" disabled>
+
 <label>MT5 Server</label>
-<input placeholder="Broker server name" disabled>
+<input type="text" placeholder="Will be enabled after secure bridge setup" disabled>
+
 <label>MT5 Password</label>
-<input type="password" placeholder="Not enabled yet" disabled>
-<button class="secondary" disabled>CONNECT BROKER</button>
-<p class="small">Broker connection will be enabled after we build the secure MT5 bridge on your Windows computer or VPS. Do not enter or share your broker password here yet.</p>
+<input type="password" placeholder="Not available yet" disabled>
+
+<button class="secondary" disabled>CONNECT ACCOUNT</button>
+
+<p class="muted status">Connection setup pending. We will activate secure account connection after building and testing the MT5 bridge.</p>
+<p class="muted">Goat Funded Trader is a funded-account provider, not a conventional broker. Its platform and EA permissions must be checked separately.</p>
 </section>
 
 <section class="card">
@@ -89,19 +102,26 @@ button{padding:12px 16px;border:0;border-radius:8px;font-weight:bold;cursor:poin
 <div class="stat">XAUUSD<strong>Gold</strong></div>
 <div class="stat">EURUSD<strong>Euro / US Dollar</strong></div>
 </div>
+<p class="muted">The EA is intended to trade only the active chart selected in MT5.</p>
 </section>
 
 <section class="card">
 <h2>Expert Advisor Management</h2>
-<p class="small">EA upload and installation will be connected to the MT5 runtime in a later step.</p>
+<p class="muted">Manage your EA after the MT5 computer bridge is installed.</p>
+
+<label>Upload Expert Advisor</label>
 <input type="file" accept=".mq5,.ex5" disabled>
 <button class="secondary" disabled>UPLOAD EA</button>
+
+<p class="muted">EA installation, compilation and execution require the connected Windows MT5 runtime.</p>
 </section>
 
 <section class="card">
-<h2>Account</h2>
+<h2>Account Security</h2>
+<p class="muted">Your dashboard session uses a temporary login token.</p>
 <button class="stop" onclick="logout()">LOG OUT</button>
 </section>
+
 </div>
 </main>
 
@@ -109,19 +129,23 @@ button{padding:12px 16px;border:0;border-radius:8px;font-weight:bold;cursor:poin
 const API = "";
 let token = sessionStorage.getItem("zyrox_token");
 
+document.getElementById("broker").addEventListener("change",function(){
+  document.getElementById("selectedBroker").textContent=this.value;
+});
+
 async function login(){
-  const key = document.getElementById("adminKey").value;
-  const message = document.getElementById("loginMessage");
+  const key=document.getElementById("adminKey").value;
+  const message=document.getElementById("loginMessage");
 
   if(!key){
-    message.textContent = "Please enter your admin key.";
+    message.textContent="Please enter your admin key.";
     return;
   }
 
-  message.textContent = "Checking login...";
+  message.textContent="Checking login...";
 
   try{
-    const response = await fetch(API + "/api/login", {
+    const response=await fetch(API+"/api/login",{
       method:"POST",
       headers:{
         "Content-Type":"application/json",
@@ -130,38 +154,44 @@ async function login(){
       body:JSON.stringify({})
     });
 
-    const data = await response.json();
+    const data=await response.json();
 
     if(!response.ok){
-      throw new Error(data.detail || "Login failed.");
+      throw new Error(data.detail||"Login failed.");
     }
 
-    token = data.token || data.access_token;
+    token=data.token||data.access_token;
 
     if(!token){
-      throw new Error("The server did not return a login token.");
+      throw new Error("No login token received from server.");
     }
 
     sessionStorage.setItem("zyrox_token",token);
-    document.getElementById("login").classList.add("hidden");
-    document.getElementById("dashboard").classList.remove("hidden");
-    document.getElementById("adminKey").value = "";
+    document.getElementById("adminKey").value="";
+    showDashboard();
     refreshStatus();
 
   }catch(error){
-    message.textContent = error.message;
+    message.textContent=error.message;
   }
 }
 
+function showDashboard(){
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+}
+
 async function authorizedFetch(path,options={}){
-  options.headers = {
-    ...(options.headers || {}),
-    "Authorization":"Bearer " + token
+  if(!token) throw new Error("Please log in again.");
+
+  options.headers={
+    ...(options.headers||{}),
+    "Authorization":"Bearer "+token
   };
 
-  const response = await fetch(API + path,options);
+  const response=await fetch(API+path,options);
 
-  if(response.status === 401){
+  if(response.status===401){
     logout();
     throw new Error("Your session expired. Please log in again.");
   }
@@ -170,65 +200,74 @@ async function authorizedFetch(path,options={}){
 }
 
 async function refreshStatus(){
+  const message=document.getElementById("statusMessage");
+
   try{
-    const response = await authorizedFetch("/api/status");
-    const data = await response.json();
+    const response=await authorizedFetch("/api/status");
+    const data=await response.json();
 
-    document.getElementById("mt5").textContent =
-      data.mt5_connected ? "Connected" : "Not connected";
+    if(!response.ok){
+      throw new Error(data.detail||"Could not load status.");
+    }
 
-    document.getElementById("ea").textContent =
-      data.ea_running ? "Running" : "Stopped";
+    document.getElementById("mt5").textContent=
+      data.mt5_connected===true?"Connected":"Not connected";
 
-    document.getElementById("trading").textContent =
-      data.trading_active ? "Active" : "Inactive";
+    document.getElementById("ea").textContent=
+      data.ea_running===true?"Running":"Stopped";
 
-    document.getElementById("statusMessage").textContent =
-      data.message || "Status updated. MT5 runtime must be connected for live execution.";
+    document.getElementById("trading").textContent=
+      data.trading_active===true?"Active":"Inactive";
+
+    message.textContent=data.message||
+      "Status received. MT5 runtime connection is still required for execution.";
 
   }catch(error){
-    document.getElementById("statusMessage").textContent = error.message;
+    message.textContent=error.message;
   }
 }
 
-async function control(action){
-  const message = document.getElementById("controlMessage");
-  message.textContent = "Sending " + action + " command...";
+async function controlEA(action){
+  const message=document.getElementById("controlMessage");
+  message.textContent="Sending command...";
 
   try{
-    const response = await authorizedFetch("/api/control",{
+    const response=await authorizedFetch("/api/control",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({action:action})
     });
 
-    const data = await response.json();
+    const data=await response.json();
 
     if(!response.ok){
-      throw new Error(data.detail || "Command could not be queued.");
+      throw new Error(data.detail||"Command failed.");
     }
 
-    message.textContent = data.message || action.toUpperCase() + " command queued. This does not mean MT5 has executed it.";
-    refreshStatus();
+    message.textContent=data.message||
+      action.toUpperCase()+" command queued. MT5 execution is not confirmed.";
+
+    await refreshStatus();
 
   }catch(error){
-    message.textContent = error.message;
+    message.textContent=error.message;
   }
 }
 
 function logout(){
   sessionStorage.removeItem("zyrox_token");
-  token = null;
+  token=null;
+
   document.getElementById("dashboard").classList.add("hidden");
   document.getElementById("login").classList.remove("hidden");
-  document.getElementById("loginMessage").textContent = "You have logged out.";
+  document.getElementById("loginMessage").textContent="You have logged out.";
 }
 
 if(token){
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
+  showDashboard();
   refreshStatus();
 }
 </script>
+
 </body>
 </html>
