@@ -12,24 +12,38 @@ from pydantic import BaseModel
 APP_NAME = "ZYROX EA CLOUD V2"
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = os.getenv("DATABASE_PATH", str(BASE_DIR / "zyrox.db"))
-ADMIN_KEY = os.getenv("CLOUD_ADMIN_KEY", "")
 
-app = FastAPI(title=APP_NAME, version="2.1.0")
+ADMIN_KEY = os.getenv("CLOUD_ADMIN_KEY", "")
+MT5_RUNTIME_TOKEN = os.getenv("MT5_RUNTIME_TOKEN", "")
+
+app = FastAPI(title=APP_NAME, version="3.0.0")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Authorization", "Content-Type", "X-Admin-Key"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "X-Admin-Key",
+        "X-MT5-Token"
+    ],
 )
 
-# Temporary login sessions
+# Temporary website login sessions
 sessions = {}
+
+# MT5 runtime heartbeat
+runtime_last_seen = None
+
+
+def now_utc():
+    return datetime.now(timezone.utc)
 
 
 def get_db():
-    connection = sqlite3.connect(DB_PATH)
+    connection = sqlite3.connect(DB_PATH, timeout=20)
     connection.row_factory = sqlite3.Row
     return connection
 
@@ -56,11 +70,39 @@ def require_admin(authorization: str = Header(default="")):
     token = authorization.replace("Bearer ", "", 1)
     expiry = sessions.get(token)
 
-    if not expiry or datetime.now(timezone.utc) >= expiry:
+    if not expiry or now_utc() >= expiry:
         sessions.pop(token, None)
-        raise HTTPException(status_code=401, detail="Session expired. Log in again.")
+        raise HTTPException(
+            status_code=401,
+            detail="Session expired. Log in again."
+        )
 
     return True
+
+
+def require_mt5(x_mt5_token: str = Header(default="")):
+    if not MT5_RUNTIME_TOKEN:
+        raise HTTPException(
+            status_code=503,
+            detail="MT5 runtime token is not configured."
+        )
+
+    if not x_mt5_token or not secrets.compare_digest(
+        x_mt5_token, MT5_RUNTIME_TOKEN
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="MT5 authentication failed."
+        )
+
+    return True
+
+
+def is_runtime_connected():
+    if runtime_last_seen is None:
+        return False
+
+    return (now_utc() - runtime_last_seen).total_seconds() < 90
 
 
 class ControlRequest(BaseModel):
@@ -72,7 +114,10 @@ def home():
     page = BASE_DIR / "index.html"
 
     if not page.exists():
-        raise HTTPException(status_code=404, detail="Dashboard file not found.")
+        raise HTTPException(
+            status_code=404,
+            detail="Dashboard file not found."
+        )
 
     return FileResponse(page)
 
@@ -81,7 +126,10 @@ def home():
 def health():
     return {
         "status": "online",
-        "trading_runtime": "not_connected",
+        "trading_runtime": (
+            "connected" if is_runtime_connected()
+            else "not_connected"
+        ),
         "trading_active": False
     }
 
@@ -95,10 +143,13 @@ def login(x_admin_key: str = Header(default="")):
         )
 
     if not secrets.compare_digest(x_admin_key, ADMIN_KEY):
-        raise HTTPException(status_code=401, detail="Incorrect admin password.")
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect admin password."
+        )
 
     token = secrets.token_urlsafe(32)
-    sessions[token] = datetime.now(timezone.utc) + timedelta(hours=8)
+    sessions[token] = now_utc() + timedelta(hours=8)
 
     return {
         "success": True,
@@ -114,17 +165,27 @@ def logout(
 ):
     token = authorization.replace("Bearer ", "", 1)
     sessions.pop(token, None)
-    return {"success": True, "message": "Logged out."}
+
+    return {
+        "success": True,
+        "message": "Logged out."
+    }
 
 
 @app.get("/api/status")
 def get_status(admin=Depends(require_admin)):
+    connected = is_runtime_connected()
+
     return {
         "website": "online",
-        "mt5_connected": False,
+        "mt5_connected": connected,
         "trading_status": "stopped",
         "markets": ["BTCUSD", "XAUUSD", "EURUSD"],
-        "message": "MT5 runtime is not connected."
+        "message": (
+            "MT5 runtime connected."
+            if connected
+            else "MT5 runtime is not connected."
+        )
     }
 
 
@@ -141,7 +202,13 @@ def control(
             detail="Action must be start or stop."
         )
 
-    created = datetime.now(timezone.utc).isoformat()
+    if not is_runtime_connected():
+        raise HTTPException(
+            status_code=503,
+            detail="MT5 runtime is offline. Command was not queued."
+        )
+
+    created = now_utc().isoformat()
 
     with get_db() as db:
         cursor = db.execute(
@@ -151,13 +218,14 @@ def control(
             """,
             (action, created)
         )
+        command_id = cursor.lastrowid
 
     return {
         "success": True,
-        "command_id": cursor.lastrowid,
+        "command_id": command_id,
         "action": action,
         "status": "queued",
-        "message": "Command queued. MT5 is not connected yet."
+        "message": "Command queued for the connected MT5 runtime."
     }
 
 
@@ -173,11 +241,33 @@ def get_commands(admin=Depends(require_admin)):
             """
         ).fetchall()
 
-    return {"commands": [dict(row) for row in rows]}
+    return {
+        "commands": [dict(row) for row in rows]
+    }
 
 
-@app.get("/api/mt5/next-command")
-def next_command(admin=Depends(require_admin)):
+# MT5 runtime endpoints: use MT5_RUNTIME_TOKEN,
+# never the website administrator password.
+
+@app.post("/api/mt5/runtime/heartbeat")
+def mt5_heartbeat(mt5=Depends(require_mt5)):
+    global runtime_last_seen
+
+    runtime_last_seen = now_utc()
+
+    return {
+        "success": True,
+        "runtime": "connected",
+        "server_time": runtime_last_seen.isoformat()
+    }
+
+
+@app.get("/api/mt5/runtime/next-command")
+def mt5_next_command(mt5=Depends(require_mt5)):
+    global runtime_last_seen
+
+    runtime_last_seen = now_utc()
+
     with get_db() as db:
         row = db.execute(
             """
@@ -193,15 +283,28 @@ def next_command(admin=Depends(require_admin)):
             return {"command": None}
 
         db.execute(
-            "UPDATE commands SET status = 'sent' WHERE id = ?",
+            """
+            UPDATE commands
+            SET status = 'sent'
+            WHERE id = ? AND status = 'queued'
+            """,
             (row["id"],)
         )
 
-    return {"command": dict(row)}
+    return {
+        "command": dict(row)
+    }
 
 
-@app.post("/api/mt5/acknowledge/{command_id}")
-def acknowledge(command_id: int, admin=Depends(require_admin)):
+@app.post("/api/mt5/runtime/acknowledge/{command_id}")
+def mt5_acknowledge(
+    command_id: int,
+    mt5=Depends(require_mt5)
+):
+    global runtime_last_seen
+
+    runtime_last_seen = now_utc()
+
     with get_db() as db:
         cursor = db.execute(
             """
@@ -218,11 +321,15 @@ def acknowledge(command_id: int, admin=Depends(require_admin)):
                 detail="Command not found or already processed."
             )
 
-    return {"success": True, "command_id": command_id}
+    return {
+        "success": True,
+        "command_id": command_id,
+        "status": "acknowledged"
+    }
 
 
 @app.get("/api/markets")
 def markets(admin=Depends(require_admin)):
     return {
         "markets": ["BTCUSD", "XAUUSD", "EURUSD"]
-        }
+    }
